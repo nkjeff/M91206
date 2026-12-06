@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Size
 import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -51,12 +53,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +75,8 @@ import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 
 private const val PREFS = "local_media_store"
@@ -475,54 +481,29 @@ private fun LocalMediaScreen() {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MediaTile(
-    entry: MediaEntry,
-    selected: Boolean,
-    columns: Int,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier.fillMaxWidth().aspectRatio(9f / 16f)
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color(0xFF181818))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-    ) {
-        AsyncImage(
-            model = entry.uri,
-            contentDescription = entry.name,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
+private fun MediaTile(entry: MediaEntry, selected: Boolean, columns: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val context = LocalContext.current
+    val videoThumbnail by produceState<android.graphics.Bitmap?>(null, entry.uri, entry.isVideo) {
+        value = if (entry.isVideo) withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.loadThumbnail(entry.uri, Size(320, 568), null) }.getOrNull()
+        } else null
+    }
+    Box(Modifier.fillMaxWidth().aspectRatio(9f / 16f).clip(RoundedCornerShape(3.dp)).background(Color(0xFF181818)).combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         if (entry.isVideo) {
-            Text("▶", color = Color.White, fontSize = if (columns == 10) 9.sp else 14.sp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp))
+            if (videoThumbnail != null) Image(bitmap = videoThumbnail!!.asImageBitmap(), contentDescription = entry.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("▶", color = Color(0xFFAAAAAA), fontSize = if (columns == 10) 12.sp else 22.sp) }
+            Text("▶", color = Color.White, fontSize = if (columns == 10) 9.sp else 14.sp, modifier = Modifier.align(Alignment.TopEnd).padding(3.dp))
+        } else {
+            AsyncImage(model = entry.uri, contentDescription = entry.name, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
-        if (selected) {
-            Box(
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp)
-                    .size(if (columns == 10) 14.dp else 20.dp)
-                    .clip(RoundedCornerShape(50)).background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("✓", color = Color.Black, fontSize = if (columns == 10) 9.sp else 12.sp, fontWeight = FontWeight.Bold)
-            }
+        if (selected) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(if (columns == 10) 14.dp else 20.dp).clip(RoundedCornerShape(50)).background(Color.White), contentAlignment = Alignment.Center) {
+            Text("✓", color = Color.Black, fontSize = if (columns == 10) 9.sp else 12.sp, fontWeight = FontWeight.Bold)
         }
-        Box(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                .background(Color(0x99000000)).padding(horizontal = 3.dp, vertical = 2.dp)
-        ) {
-            Text(
-                formatSize(entry.size),
-                color = Color.White,
-                fontSize = if (columns == 10) 7.sp else 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 3.dp, vertical = 2.dp)) {
+            Text(formatSize(entry.size), color = Color.White, fontSize = if (columns == 10) 7.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Clip)
         }
     }
 }
-
 @Composable
 private fun BottomActionBar(actions: List<Pair<String, String>>, onAction: (String) -> Unit) {
     Row(
