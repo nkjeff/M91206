@@ -778,8 +778,10 @@ private fun sourceFor(entry: MediaEntry): String? {
         listOf("screenshots", "screenshot", "截屏", "屏幕截图").any { it in path || it in name } -> "截屏"
         listOf("screenrecord", "screen_record", "screen recordings", "screen recording", "录屏").any { it in path || it in name } -> "录屏"
         listOf("dcim/camera", "camera/").any { it in path } -> "相机"
-        listOf("tencent/micromsg", "wechat", "weixin").any { it in path } -> "微信"
-        listOf("tencent/qqfile_recv", "tencent/qq_images", "/qq/").any { it in path } -> "QQ"
+        listOf("tencent/micromsg", "wechat", "weixin", "pictures/wechat", "pictures/weixin").any { it in path } -> "微信"
+        listOf("tencent/qqfile_recv", "tencent/qq_images", "/qq/", "pictures/qq").any { it in path } -> "QQ"
+        listOf("android/data/com.android.chrome", "mozilla", "/browser/", "/chrome/").any { it in path } -> "浏览器"
+        listOf("shareit", "xender", "nearby share", "quickshare", "file transfer", "filetransfer", "received files").any { it in path } -> "文件传输"
         "bluetooth" in path -> "蓝牙"
         "download" in path || "downloads" in path -> "下载"
         else -> null
