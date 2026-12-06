@@ -645,6 +645,7 @@ private fun TagManagementDialog(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TagSection(
     title: String,
