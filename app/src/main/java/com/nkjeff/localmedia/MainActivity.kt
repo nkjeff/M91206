@@ -21,7 +21,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -66,6 +69,7 @@ import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import kotlin.math.sqrt
 
 private const val PREFS = "local_media_store"
 private const val KEY_ASSIGNMENTS = "media_tags"
@@ -230,7 +234,7 @@ private fun LocalMediaScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 10.dp)
+        modifier = Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp),
@@ -335,9 +339,34 @@ private fun LocalMediaScreen() {
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth()
                     .pointerInput(Unit) {
-                        detectTransformGestures { _, _, zoom, _ ->
-                            if (zoom > 1.08f && gridColumns != 10) gridColumns = 10
-                            else if (zoom < 0.92f && gridColumns != 5) gridColumns = 5
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var previousDistance: Float? = null
+                            do {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.size >= 2) {
+                                    val first = pressed[0].position
+                                    val second = pressed[1].position
+                                    val dx = first.x - second.x
+                                    val dy = first.y - second.y
+                                    val distance = sqrt(dx * dx + dy * dy)
+                                    val previous = previousDistance
+                                    if (previous != null) {
+                                        val delta = distance - previous
+                                        if (delta > 28f && gridColumns != 10) {
+                                            gridColumns = 10
+                                            event.changes.forEach { it.consume() }
+                                        } else if (delta < -28f && gridColumns != 5) {
+                                            gridColumns = 5
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                    previousDistance = distance
+                                } else {
+                                    previousDistance = null
+                                }
+                            } while (event.changes.any { it.pressed })
                         }
                     }
             ) {
