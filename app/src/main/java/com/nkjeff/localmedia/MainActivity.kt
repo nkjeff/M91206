@@ -20,6 +20,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -685,11 +686,11 @@ private fun TagPill(tag: String, selected: Boolean, modifier: Modifier = Modifie
 }
 
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier =
-    this.then(androidx.compose.foundation.clickable(
+    this.clickable(
         interactionSource = androidx.compose.foundation.interaction.MutableInteractionSource(),
         indication = null,
         onClick = onClick
-    ))
+    )
 
 private fun requiredMediaPermissions(): Array<String> = when {
     Build.VERSION.SDK_INT >= 34 -> arrayOf(
