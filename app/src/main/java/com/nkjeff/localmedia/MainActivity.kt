@@ -227,8 +227,7 @@ private fun LocalMediaScreen() {
             val matched = itemTags.intersect(filterTags)
             when (logicMode) {
                 "AND" -> matched.containsAll(filterTags)
-                "NOT" -> matched.isEmpty()
-                else -> matched.isNotEmpty()
+                                else -> matched.isNotEmpty()
             }
         }
         if (sortMode == "SIZE") tagFiltered.sortedByDescending { it.size }
@@ -271,7 +270,7 @@ private fun LocalMediaScreen() {
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickableNoRipple {
-                    logicMode = when (logicMode) { "OR" -> "AND"; "AND" -> "NOT"; else -> "OR" }
+                    logicMode = if (logicMode == "OR") "AND" else "OR"
                 }.padding(horizontal = 8.dp, vertical = 8.dp)
             )
             Text(
@@ -808,8 +807,8 @@ private fun sourceFor(entry: MediaEntry): String? {
     val path = entry.path.lowercase(Locale.ROOT).replace('\\', '/')
     val name = entry.name.lowercase(Locale.ROOT)
     return when {
-        listOf("screenshots", "screenshot", "截屏", "屏幕截图").any { it in path || it in name } -> "截屏"
-        listOf("screenrecord", "screen_record", "screen recordings", "screen recording", "录屏").any { it in path || it in name } -> "录屏"
+        !entry.isVideo && listOf("screenshots", "screenshot", "截屏", "屏幕截图").any { it in path || it in name } -> "截屏"
+        entry.isVideo && listOf("screenrecord", "screen_record", "screen-record", "screen recordings", "screen_recordings", "screen recording", "screenrecordings", "录屏", "屏幕录制").any { it in path || it in name } -> "录屏"
         listOf("dcim/camera", "camera/").any { it in path } -> "相机"
         listOf("tencent/micromsg", "wechat", "weixin", "pictures/wechat", "pictures/weixin").any { it in path } -> "微信"
         listOf("tencent/qqfile_recv", "tencent/qq_images", "/qq/", "pictures/qq").any { it in path } -> "QQ"
